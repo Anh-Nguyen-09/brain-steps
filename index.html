@@ -1,0 +1,317 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Brain Steps</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600&family=Nunito:wght@500;700;800&display=swap">
+<style>
+/* Layout: one centered column, home list of lessons, full-screen lesson flow with bottom feedback bar */
+:root{
+  --bg:#f3f4fb; --card:#ffffff; --ink:#1f2340; --muted:#69708f; --line:#dfe2f2;
+  --accent:#4b4ae8; --accent-ink:#ffffff; --accent-soft:#e7e7fd;
+  --good:#16915c; --good-soft:#d9f5e6; --bad:#d6405a; --bad-soft:#fde2e7; --gold:#f0a400;
+  --display:'Fredoka','Trebuchet MS',system-ui,sans-serif; --body:'Nunito',system-ui,-apple-system,'Segoe UI',sans-serif;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#12142b; --card:#1c1f3d; --ink:#eef0ff; --muted:#a2a8cc; --line:#32365c;
+    --accent:#8a89ff; --accent-ink:#12142b; --accent-soft:#2a2c57;
+    --good:#4fd391; --good-soft:#18382e; --bad:#ff7a90; --bad-soft:#40202b; --gold:#ffc43d; color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#12142b; --card:#1c1f3d; --ink:#eef0ff; --muted:#a2a8cc; --line:#32365c;
+  --accent:#8a89ff; --accent-ink:#12142b; --accent-soft:#2a2c57;
+  --good:#4fd391; --good-soft:#18382e; --bad:#ff7a90; --bad-soft:#40202b; --gold:#ffc43d; color-scheme:dark;
+}
+*{box-sizing:border-box}
+html,body{min-height:100%}
+body{background:var(--bg);color:var(--ink);font-family:var(--body);font-size:17px;line-height:1.4;
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));margin:0}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible,input:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.wrap{max-width:560px;margin:0 auto;padding-block:20px 40px}
+h1,h2{font-family:var(--display);font-weight:600;margin:0;text-wrap:balance}
+
+/* home */
+.top{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:18px}
+.brand{display:flex;align-items:center;gap:10px;font-family:var(--display);font-size:26px;font-weight:600}
+.brand svg{width:34px;height:34px;flex:none}
+.stats{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end}
+.chip{background:var(--card);border:2px solid var(--line);border-radius:999px;padding:4px 12px;font-weight:800;font-size:15px;white-space:nowrap}
+.chip b{color:var(--gold)}
+.sub{color:var(--muted);margin:0 0 20px}
+.group{margin-top:22px}
+.group h2{font-size:20px;margin-bottom:10px;display:flex;align-items:center;gap:8px}
+.group h2 span{font-size:13px;font-family:var(--body);font-weight:800;color:var(--muted);letter-spacing:.06em;text-transform:uppercase}
+.lesson{display:flex;align-items:center;gap:14px;width:100%;text-align:left;background:var(--card);border:2px solid var(--line);border-bottom-width:5px;border-radius:16px;padding:14px 16px;margin-bottom:10px}
+.lesson:hover{border-color:var(--accent)}
+.lesson:active{transform:translateY(2px);border-bottom-width:3px}
+.badge{flex:none;width:48px;height:48px;border-radius:14px;background:var(--accent-soft);color:var(--accent);display:grid;place-items:center;font-family:var(--display);font-size:22px}
+.lesson .t{font-weight:800}
+.lesson .d{color:var(--muted);font-size:15px}
+.stars{margin-left:auto;font-size:18px;letter-spacing:2px;color:var(--gold);white-space:nowrap}
+.stars i{color:var(--line);font-style:normal}
+
+/* lesson */
+.bar{display:flex;align-items:center;gap:14px;margin-bottom:28px}
+.x{flex:none;width:40px;height:40px;border-radius:12px;border:2px solid var(--line);background:var(--card);font-size:20px;line-height:1}
+.track{flex:1;height:16px;border-radius:999px;background:var(--line);overflow:hidden}
+.fill{height:100%;background:var(--accent);border-radius:999px;transition:width .35s ease}
+.hearts{flex:none;font-weight:800;color:var(--bad);white-space:nowrap}
+.kind{font-size:13px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);margin-bottom:6px}
+.q{font-family:var(--display);font-size:clamp(24px,5.5vw,30px);margin-bottom:22px}
+.opts{display:grid;gap:10px}
+.opt{text-align:left;background:var(--card);border:2px solid var(--line);border-bottom-width:5px;border-radius:14px;padding:14px 16px;font-weight:700;display:flex;gap:12px;align-items:center}
+.opt kbd{flex:none;width:28px;height:28px;border-radius:8px;border:2px solid var(--line);display:grid;place-items:center;font:800 13px var(--body);color:var(--muted)}
+.opt.sel{border-color:var(--accent);background:var(--accent-soft)}
+.opt.sel kbd{border-color:var(--accent);color:var(--accent)}
+.opt:disabled{cursor:default}
+.ans{width:100%;font:800 24px var(--body);padding:14px 16px;border-radius:14px;border:2px solid var(--line);background:var(--card);color:var(--ink)}
+.ans:focus{border-color:var(--accent)}
+.slots{min-height:64px;border-bottom:2px solid var(--line);display:flex;flex-wrap:wrap;gap:8px;padding:6px 0 10px;margin-bottom:16px;align-content:flex-start}
+.bank{display:flex;flex-wrap:wrap;gap:8px}
+.tok{background:var(--card);border:2px solid var(--line);border-bottom-width:4px;border-radius:12px;padding:8px 14px;font-weight:800}
+.tok.used{visibility:hidden}
+.foot{position:fixed;left:0;right:0;bottom:0;background:var(--card);border-top:2px solid var(--line);
+  padding:14px max(16px,env(safe-area-inset-left,0px)) calc(14px + env(safe-area-inset-bottom,0px))}
+.foot.good{background:var(--good-soft);border-color:var(--good)}
+.foot.bad{background:var(--bad-soft);border-color:var(--bad)}
+.foot-in{max-width:560px;margin:0 auto;display:flex;align-items:center;justify-content:space-between;gap:14px}
+.msg{font-weight:800;min-width:0}
+.foot.good .msg{color:var(--good)} .foot.bad .msg{color:var(--bad)}
+.msg small{display:block;font-weight:700;color:var(--ink)}
+.btn{border:0;border-bottom:4px solid rgba(0,0,0,.25);border-radius:14px;background:var(--accent);color:var(--accent-ink);font-weight:800;font-size:17px;padding:12px 26px;letter-spacing:.03em;text-transform:uppercase;white-space:nowrap}
+.btn:disabled{background:var(--line);color:var(--muted);border-bottom-color:transparent;cursor:not-allowed}
+.btn:active:not(:disabled){transform:translateY(2px);border-bottom-width:2px}
+.foot.good .btn{background:var(--good);color:#fff}
+.foot.bad .btn{background:var(--bad);color:#fff}
+.pad{height:110px}
+
+/* result */
+.result{text-align:center;padding-top:40px}
+.result .big{font-size:64px;line-height:1;margin-bottom:10px}
+.result h1{font-size:34px;margin-bottom:8px}
+.result p{color:var(--muted);margin:0 0 22px}
+.tiles{display:flex;gap:12px;justify-content:center;margin-bottom:28px;flex-wrap:wrap}
+.tile{background:var(--card);border:2px solid var(--line);border-radius:16px;padding:12px 20px;min-width:110px}
+.tile b{display:block;font-family:var(--display);font-size:26px}
+.tile span{font-size:13px;font-weight:800;color:var(--muted);text-transform:uppercase;letter-spacing:.06em}
+.row{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
+.btn.ghost{background:var(--card);color:var(--ink);border:2px solid var(--line);border-bottom-width:4px}
+@media (prefers-reduced-motion:reduce){.fill{transition:none}}
+</style>
+</head>
+<body>
+<div class="wrap" id="app"></div>
+
+<script>
+/* ---------- Lesson content ---------- */
+const LESSONS = [
+  {id:'m1', subject:'Math', icon:'+', title:'Add and Subtract', desc:'Quick sums up to 100', qs:[
+    {t:'mc', p:'7 + 5 = ?', o:['10','11','12','13'], a:'12'},
+    {t:'mc', p:'15 − 8 = ?', o:['6','7','8','9'], a:'7'},
+    {t:'type', p:'23 + 19 = ?', a:['42']},
+    {t:'mc', p:'50 − 26 = ?', o:['24','26','34','36'], a:'24'},
+    {t:'type', p:'9 + 8 + 3 = ?', a:['20']},
+    {t:'mc', p:'Which sum equals 14?', o:['8 + 6','9 + 4','7 + 8','10 + 5'], a:'8 + 6'}
+  ]},
+  {id:'m2', subject:'Math', icon:'×', title:'Times Tables', desc:'Multiply and divide', qs:[
+    {t:'mc', p:'3 × 4 = ?', o:['7','12','14','16'], a:'12'},
+    {t:'mc', p:'6 × 7 = ?', o:['36','42','48','49'], a:'42'},
+    {t:'type', p:'8 × 5 = ?', a:['40']},
+    {t:'mc', p:'20 ÷ 4 = ?', o:['4','5','6','16'], a:'5'},
+    {t:'type', p:'5 × 11 = ?', a:['55']},
+    {t:'type', p:'36 ÷ 6 = ?', a:['6']}
+  ]},
+  {id:'m3', subject:'Math', icon:'½', title:'Fractions and Percent', desc:'Halves, quarters, 10%', qs:[
+    {t:'mc', p:'Half of 18 is…', o:['6','8','9','12'], a:'9'},
+    {t:'type', p:'10% of 50 = ?', a:['5']},
+    {t:'mc', p:'¼ of 20 is…', o:['4','5','10','80'], a:'5'},
+    {t:'type', p:'Half of 64 = ?', a:['32']},
+    {t:'mc', p:'0.5 written as a fraction is…', o:['1/5','1/2','2/1','5/1'], a:'1/2'},
+    {t:'type', p:'25% of 80 = ?', a:['20']}
+  ]},
+  {id:'e1', subject:'English', icon:'Aa', title:'Pick the Word', desc:'Verbs, spelling, plurals', qs:[
+    {t:'mc', p:'She ___ to school every day.', o:['go','goes','going','gone'], a:'goes'},
+    {t:'mc', p:'Which word is spelled correctly?', o:['recieve','receive','receeve','receve'], a:'receive'},
+    {t:'mc', p:'They ___ playing outside.', o:['is','am','are','be'], a:'are'},
+    {t:'order', p:'Put the words in order.', w:['I','like','green','apples'], x:['is'], a:'I like green apples'},
+    {t:'type', p:'The sun rises in the ___ (opposite of west).', a:['east']},
+    {t:'mc', p:'What is the plural of “child”?', o:['childs','children','childes','childrens'], a:'children'}
+  ]},
+  {id:'e2', subject:'English', icon:'↔', title:'Opposites', desc:'Words that mean the reverse', qs:[
+    {t:'type', p:'Opposite of “hot”', a:['cold']},
+    {t:'mc', p:'Opposite of “big”', o:['tall','small','wide','heavy'], a:'small'},
+    {t:'mc', p:'Opposite of “fast”', o:['slow','quick','late','loud'], a:'slow'},
+    {t:'type', p:'Opposite of “up”', a:['down']},
+    {t:'mc', p:'Opposite of “early”', o:['soon','late','never','first'], a:'late'},
+    {t:'order', p:'Put the words in order.', w:['The','cat','sleeps','on','the','sofa'], x:['dog'], a:'The cat sleeps on the sofa'}
+  ]},
+  {id:'e3', subject:'English', icon:'¶', title:'Grammar Basics', desc:'Their, there, an, than', qs:[
+    {t:'mc', p:'___ going to the park.', o:['Their','There','They’re','Theyre'], a:'They’re'},
+    {t:'mc', p:'I have ___ apple.', o:['a','an','the','two'], a:'an'},
+    {t:'mc', p:'She is taller ___ me.', o:['then','than','that','thin'], a:'than'},
+    {t:'type', p:'Past tense of “run”', a:['ran']},
+    {t:'order', p:'Put the words in order.', w:['We','went','to','the','store','yesterday'], x:['go'], a:'We went to the store yesterday'},
+    {t:'mc', p:'Which sentence is correct?', o:['Me and him goes','He and I go','Him and me go','He and me goes'], a:'He and I go'}
+  ]}
+];
+
+/* ---------- Saved progress (optional, per browser) ---------- */
+const KEY='brain-steps-v1';
+function load(){ try{ return Object.assign({xp:0,streak:0,last:'',best:{}}, JSON.parse(localStorage.getItem(KEY)||'{}')); }catch(e){ return {xp:0,streak:0,last:'',best:{}}; } }
+function save(){ try{ localStorage.setItem(KEY, JSON.stringify(P)); }catch(e){} }
+let P = load();
+function today(){ return new Date().toDateString(); }
+function bumpStreak(){
+  const t=today(); if(P.last===t) return;
+  const y=new Date(Date.now()-864e5).toDateString();
+  P.streak = (P.last===y) ? P.streak+1 : 1; P.last=t;
+}
+
+/* ---------- Helpers ---------- */
+const $app=document.getElementById('app');
+const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;};
+const norm=s=>String(s).trim().toLowerCase().replace(/[’']/g,"'").replace(/\s+/g,' ').replace(/[.!?]$/,'');
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const prep=q=>{
+  const c=Object.assign({},q);
+  if(q.t==='mc') c.o=shuffle(q.o);
+  if(q.t==='order'){ c.bank=shuffle(q.w.concat(q.x||[]).map((w,i)=>({w,i}))); }
+  return c;
+};
+
+/* ---------- State ---------- */
+let S=null;  // lesson session
+const HEARTS=5;
+
+function home(){
+  S=null;
+  const groups=['Math','English'].map(sub=>{
+    const items=LESSONS.filter(l=>l.subject===sub).map(l=>{
+      const b=P.best[l.id]; const n=b==null?0:(b>=5?3:b>=3?2:1);
+      const stars=b==null?'':'<span class="stars" aria-label="'+n+' of 3 stars">'+'★'.repeat(n)+'<i>'+'★'.repeat(3-n)+'</i></span>';
+      return '<button class="lesson" data-id="'+l.id+'"><span class="badge" aria-hidden="true">'+l.icon+'</span><span><div class="t">'+l.title+'</div><div class="d">'+l.desc+'</div></span>'+stars+'</button>';
+    }).join('');
+    return '<section class="group"><h2>'+sub+' <span>'+LESSONS.filter(l=>l.subject===sub).length+' lessons</span></h2>'+items+'</section>';
+  }).join('');
+  $app.innerHTML =
+    '<div class="top"><div class="brand"><svg viewBox="0 0 40 40" aria-hidden="true"><rect width="40" height="40" rx="11" fill="var(--accent)"/><path d="M9 28h8v-7h7v-7h7" fill="none" stroke="var(--accent-ink)" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"/></svg>Brain Steps</div>'+
+    '<div class="stats"><span class="chip"><b>★</b> '+P.xp+' XP</span><span class="chip">🔥 '+P.streak+' day'+(P.streak===1?'':'s')+'</span></div></div>'+
+    '<p class="sub">Pick a lesson. Six questions each. Miss one and it comes back at the end.</p>'+groups;
+  $app.querySelectorAll('.lesson').forEach(b=>b.onclick=()=>start(LESSONS.find(l=>l.id===b.dataset.id)));
+  document.body.dataset.view='home';
+}
+
+function start(lesson){
+  S={lesson, queue:shuffle(lesson.qs).map(prep), total:lesson.qs.length, right:0, hearts:HEARTS, gained:0,
+     sel:null, typed:'', placed:[], checked:false, ok:null};
+  drawQ();
+  document.body.dataset.view='lesson';
+}
+
+function bar(){
+  const pct=Math.round(S.right/S.total*100);
+  return '<div class="bar"><button class="x" id="quit" aria-label="Quit lesson">✕</button>'+
+    '<div class="track" role="progressbar" aria-valuenow="'+pct+'" aria-valuemin="0" aria-valuemax="100"><div class="fill" style="width:'+pct+'%"></div></div>'+
+    '<div class="hearts" aria-label="'+S.hearts+' hearts left">♥ '+S.hearts+'</div></div>';
+}
+
+function drawQ(){
+  const q=S.queue[0];
+  let kind, body='';
+  if(q.t==='mc'){
+    kind='Choose the answer';
+    body='<div class="opts">'+q.o.map((o,i)=>'<button class="opt'+(S.sel===o?' sel':'')+'" data-v="'+esc(o)+'" '+(S.checked?'disabled':'')+'><kbd>'+(i+1)+'</kbd>'+esc(o)+'</button>').join('')+'</div>';
+  } else if(q.t==='type'){
+    kind='Type the answer';
+    body='<input class="ans" id="ans" autocomplete="off" autocapitalize="off" spellcheck="false" '+(S.checked?'disabled':'')+' aria-label="Your answer">';
+  } else {
+    kind='Build the sentence';
+    body='<div class="slots" id="slots">'+S.placed.map(i=>'<button class="tok" data-i="'+i+'" '+(S.checked?'disabled':'')+'>'+esc(q.bank.find(b=>b.i===i).w)+'</button>').join('')+'</div>'+
+         '<div class="bank">'+q.bank.map(b=>'<button class="tok'+(S.placed.includes(b.i)?' used':'')+'" data-b="'+b.i+'" '+(S.checked?'disabled':'')+'>'+esc(b.w)+'</button>').join('')+'</div>';
+  }
+  $app.innerHTML = bar()+'<div class="kind">'+kind+'</div><h2 class="q">'+esc(q.p)+'</h2>'+body+'<div class="pad"></div><div class="foot" id="foot"></div>';
+  $app.querySelector('#quit').onclick=()=>home();
+  if(q.t==='mc') $app.querySelectorAll('.opt').forEach(b=>b.onclick=()=>{ if(S.checked) return; S.sel=b.dataset.v; drawQ(); });
+  if(q.t==='type'){ const inp=$app.querySelector('#ans'); inp.value=S.typed; inp.oninput=()=>{S.typed=inp.value; foot();}; if(!S.checked) inp.focus(); }
+  if(q.t==='order'){
+    $app.querySelectorAll('[data-b]').forEach(b=>b.onclick=()=>{ if(S.checked) return; S.placed.push(+b.dataset.b); drawQ(); });
+    $app.querySelectorAll('[data-i]').forEach(b=>b.onclick=()=>{ if(S.checked) return; S.placed=S.placed.filter(i=>i!==+b.dataset.i); drawQ(); });
+  }
+  foot();
+}
+
+function canCheck(){
+  const q=S.queue[0];
+  if(q.t==='mc') return S.sel!==null;
+  if(q.t==='type') return S.typed.trim().length>0;
+  return S.placed.length>0;
+}
+function foot(){
+  const f=document.getElementById('foot'); if(!f) return;
+  const q=S.queue[0];
+  if(!S.checked){
+    f.className='foot';
+    f.innerHTML='<div class="foot-in"><span></span><button class="btn" id="go" '+(canCheck()?'':'disabled')+'>Check</button></div>';
+    f.querySelector('#go').onclick=check;
+  } else {
+    const shown = q.t==='mc'?q.a : q.t==='type'?q.a[0] : q.a;
+    f.className='foot '+(S.ok?'good':'bad');
+    f.innerHTML='<div class="foot-in"><div class="msg">'+(S.ok?'Nice work!':'Not quite.')+(S.ok?'':'<small>Answer: '+esc(shown)+'</small>')+'</div><button class="btn" id="go">Continue</button></div>';
+    f.querySelector('#go').onclick=next; f.querySelector('#go').focus();
+  }
+}
+
+function check(){
+  if(!canCheck()) return;
+  const q=S.queue[0];
+  if(q.t==='mc') S.ok = S.sel===q.a;
+  else if(q.t==='type') S.ok = q.a.some(a=>norm(a)===norm(S.typed));
+  else S.ok = norm(S.placed.map(i=>q.bank.find(b=>b.i===i).w).join(' '))===norm(q.a);
+  S.checked=true;
+  if(S.ok){ S.right++; S.gained+=10; }
+  else { S.hearts--; S.queue.push(prep(q)); }
+  drawQ();
+  const fill=$app.querySelector('.fill'); if(fill) fill.style.width=Math.round(S.right/S.total*100)+'%';
+}
+
+function next(){
+  S.queue.shift();
+  if(S.hearts<=0){ return fail(); }
+  if(S.queue.length===0 || S.right>=S.total){ return finish(); }
+  S.sel=null; S.typed=''; S.placed=[]; S.checked=false; S.ok=null;
+  drawQ();
+}
+
+function finish(){
+  const n=S.hearts>=5?3:S.hearts>=3?2:1;
+  P.xp+=S.gained; bumpStreak();
+  P.best[S.lesson.id]=Math.max(P.best[S.lesson.id]||0, S.hearts);
+  save();
+  $app.innerHTML='<div class="result"><div class="big" aria-hidden="true">'+'★'.repeat(n)+'</div><h1>Lesson complete</h1><p>'+esc(S.lesson.title)+'</p>'+
+    '<div class="tiles"><div class="tile"><b>+'+S.gained+'</b><span>XP</span></div><div class="tile"><b>'+S.hearts+'/'+HEARTS+'</b><span>Hearts left</span></div><div class="tile"><b>'+P.streak+'</b><span>Day streak</span></div></div>'+
+    '<div class="row"><button class="btn ghost" id="again">Practice again</button><button class="btn" id="back">Back to lessons</button></div></div>';
+  const l=S.lesson; document.getElementById('again').onclick=()=>start(l); document.getElementById('back').onclick=home;
+}
+function fail(){
+  const l=S.lesson;
+  $app.innerHTML='<div class="result"><div class="big" aria-hidden="true">♥</div><h1>Out of hearts</h1><p>That one was tricky. Try “'+esc(l.title)+'” again.</p>'+
+    '<div class="row"><button class="btn ghost" id="back">Back to lessons</button><button class="btn" id="again">Try again</button></div></div>';
+  document.getElementById('again').onclick=()=>start(l); document.getElementById('back').onclick=home;
+}
+
+/* Keyboard: Enter checks or continues; 1-4 pick a choice */
+document.addEventListener('keydown',e=>{
+  if(!S || document.body.dataset.view!=='lesson') return;
+  const q=S.queue[0]; if(!q) return;
+  if(e.key==='Enter'){ e.preventDefault(); S.checked? next() : check(); return; }
+  if(q.t==='mc' && !S.checked && /^[1-4]$/.test(e.key) && q.o[+e.key-1]){ S.sel=q.o[+e.key-1]; drawQ(); }
+});
+
+home();
+</script>
+</body>
+</html>
